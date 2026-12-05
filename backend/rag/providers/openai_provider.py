@@ -85,7 +85,10 @@ class OpenAIEmbeddings:
             )
         except openai.OpenAIError as exc:
             raise _translate(openai, exc) from exc
-        ordered = sorted(resp.data, key=lambda d: d.index)
+        ordered = list(resp.data)
+        # Some compatible APIs (Gemini) leave `index` empty and return items in order.
+        if all(isinstance(getattr(d, "index", None), int) for d in ordered):
+            ordered.sort(key=lambda d: d.index)
         usage = getattr(resp, "usage", None)
         return EmbeddingResult(
             vectors=[fit_dimensions(list(d.embedding), dims) for d in ordered],
