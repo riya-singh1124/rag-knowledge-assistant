@@ -1,0 +1,23 @@
+# OPTIONAL: keeps the free Render backend awake so visitors don't wait ~1 min
+# for a cold start. Off until you add a repository variable named
+# BACKEND_PING_URL (Settings > Secrets and variables > Actions > Variables),
+# e.g. https://rag-assistant-api.onrender.com/api/ping/
+#
+# /api/ping/ never touches the database, so Neon can still scale to zero.
+# One always-on free service uses ~744 of Render's 750 free hours a month.
+name: Keep backend warm
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    if: ${{ vars.BACKEND_PING_URL != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: curl --fail --silent --show-error --max-time 90 "$URL"
+        env:
+          URL: ${{ vars.BACKEND_PING_URL }}
