@@ -30,6 +30,12 @@ class ProviderConfig:
     openai_embedding_model: str = "text-embedding-3-small"
     openai_chat_model: str = "gpt-4o-mini"
     anthropic_chat_model: str = "claude-sonnet-5-5"
+    # Google Gemini via its OpenAI-compatible endpoint (has a free tier).
+    gemini_api_key: str | None = None
+    gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai/"
+    gemini_chat_model: str = "gemini-3.8-flash"
+    gemini_embedding_model: str = "gemini-embedding-001"
+    gemini_reasoning_effort: str | None = "low"
     embedding_dimensions: int = 1536
     request_timeout_s: float = 30.0
     max_retries: int = 2

@@ -146,7 +146,7 @@ RAG = {
     "EMBEDDING_PROVIDER": env_str("EMBEDDING_PROVIDER", "openai"),
     "LLM_PROVIDER": env_str("LLM_PROVIDER", "openai"),
     # Chat providers a client may pick per request.
-    "ENABLED_LLM_PROVIDERS": env_list("ENABLED_LLM_PROVIDERS", ["openai", "anthropic", "local"]),
+    "ENABLED_LLM_PROVIDERS": env_list("ENABLED_LLM_PROVIDERS", ["gemini", "openai", "anthropic", "local"]),
     "EMBEDDING_DIMENSIONS": env_int("EMBEDDING_DIMENSIONS", 1536, min_value=8, max_value=2000),
     "EMBED_BATCH_SIZE": env_int("EMBED_BATCH_SIZE", 64, min_value=1, max_value=2048),
     "CHUNK_SIZE_TOKENS": env_int("CHUNK_SIZE_TOKENS", 400, min_value=64, max_value=4000),
@@ -163,6 +163,13 @@ RAG = {
     "OPENAI_EMBEDDING_MODEL": env_str("OPENAI_EMBEDDING_MODEL", "text-embedding-3-small"),
     "OPENAI_CHAT_MODEL": env_str("OPENAI_CHAT_MODEL", "gpt-4o-mini"),
     "ANTHROPIC_CHAT_MODEL": env_str("ANTHROPIC_CHAT_MODEL", "claude-sonnet-5-5"),
+    "GEMINI_API_KEY": env_str("GEMINI_API_KEY"),
+    "GEMINI_BASE_URL": env_str("GEMINI_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai/"),
+    "GEMINI_CHAT_MODEL": env_str("GEMINI_CHAT_MODEL", "gemini-3.8-flash"),
+    "GEMINI_EMBEDDING_MODEL": env_str("GEMINI_EMBEDDING_MODEL", "gemini-embedding-001"),
+    "GEMINI_REASONING_EFFORT": env_str("GEMINI_REASONING_EFFORT", "low"),
+    # Free-tier Gemini usage costs $0; set false (and MODEL_PRICING_JSON) if billing is enabled.
+    "GEMINI_FREE_TIER": env_bool("GEMINI_FREE_TIER", True),
     "LLM_TIMEOUT_S": env_float("LLM_TIMEOUT_S", 30.0),
     "LLM_MAX_RETRIES": env_int("LLM_MAX_RETRIES", 2, min_value=0, max_value=5),
     "LLM_MAX_OUTPUT_TOKENS": env_int("LLM_MAX_OUTPUT_TOKENS", 700, min_value=16),

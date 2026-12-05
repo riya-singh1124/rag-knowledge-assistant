@@ -25,6 +25,11 @@ def provider_config() -> ProviderConfig:
         openai_embedding_model=rag["OPENAI_EMBEDDING_MODEL"],
         openai_chat_model=rag["OPENAI_CHAT_MODEL"],
         anthropic_chat_model=rag["ANTHROPIC_CHAT_MODEL"],
+        gemini_api_key=rag["GEMINI_API_KEY"],
+        gemini_base_url=rag["GEMINI_BASE_URL"],
+        gemini_chat_model=rag["GEMINI_CHAT_MODEL"],
+        gemini_embedding_model=rag["GEMINI_EMBEDDING_MODEL"],
+        gemini_reasoning_effort=rag["GEMINI_REASONING_EFFORT"] or None,
         embedding_dimensions=rag["EMBEDDING_DIMENSIONS"],
         request_timeout_s=rag["LLM_TIMEOUT_S"],
         max_retries=rag["LLM_MAX_RETRIES"],
@@ -50,6 +55,7 @@ def provider_status() -> dict:
     has_key = {
         "openai": bool(rag["OPENAI_API_KEY"]),
         "anthropic": bool(rag["ANTHROPIC_API_KEY"]),
+        "gemini": bool(rag["GEMINI_API_KEY"]),
         "local": True,
     }
     return {
@@ -65,4 +71,9 @@ def provider_status() -> dict:
 
 @lru_cache(maxsize=1)
 def price_book() -> PriceBook:
-    return PriceBook.from_json_override(settings.RAG["MODEL_PRICING_JSON"] or None)
+    rag = settings.RAG
+    book = PriceBook.from_json_override(rag["MODEL_PRICING_JSON"] or None)
+    if rag["GEMINI_FREE_TIER"]:
+        # Free tier: record $0 as a *known* cost so the dashboard doesn't warn.
+        book.set_free(rag["GEMINI_CHAT_MODEL"], rag["GEMINI_EMBEDDING_MODEL"])
+    return book

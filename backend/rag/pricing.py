@@ -65,6 +65,11 @@ class PriceBook:
                 )
         return book
 
+    def set_free(self, *models: str) -> None:
+        for model in models:
+            if model:
+                self._prices[model] = ModelPrice(Decimal(0), Decimal(0))
+
     def cost(self, model: str, input_tokens: int, output_tokens: int = 0) -> Cost:
         price = self._prices.get(model)
         if price is None:

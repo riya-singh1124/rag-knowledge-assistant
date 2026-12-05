@@ -19,10 +19,12 @@ services:
         generateValue: true   # copy this value into Vercel as BACKEND_API_KEY
       - key: DATABASE_URL
         sync: false           # Neon *direct* connection string
+      - key: GEMINI_API_KEY
+        sync: false           # free key from Google AI Studio
       - key: OPENAI_API_KEY
-        sync: false
+        sync: false           # optional (paid); leave blank
       - key: ANTHROPIC_API_KEY
-        sync: false           # optional; leave blank to hide Claude
+        sync: false           # optional (paid); leave blank
       # --- Django ---
       - key: DJANGO_DEBUG
         value: "false"
@@ -34,13 +36,19 @@ services:
         value: "0"            # let Neon scale to zero between visits
       - key: WEB_CONCURRENCY
         value: "2"            # fits the 512 MB free instance
-      # --- models ---
+      # --- models (Gemini free tier by default: $0) ---
       - key: EMBEDDING_PROVIDER
-        value: openai
+        value: gemini
       - key: LLM_PROVIDER
-        value: openai
+        value: gemini
       - key: ENABLED_LLM_PROVIDERS
-        value: openai,anthropic,local
+        value: gemini,openai,anthropic,local
+      - key: GEMINI_CHAT_MODEL
+        value: gemini-3.8-flash   # pick any chat model listed in Google AI Studio
+      - key: GEMINI_EMBEDDING_MODEL
+        value: gemini-embedding-001
+      - key: LLM_MAX_OUTPUT_TOKENS
+        value: "1500"             # headroom for Gemini's built-in "thinking" tokens
       - key: OPENAI_CHAT_MODEL
         value: gpt-4o-mini
       - key: ANTHROPIC_CHAT_MODEL

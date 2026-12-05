@@ -6,7 +6,7 @@ Every query is instrumented for **latency per stage, token usage, dollar cost an
 
 > **Live demo:** _add your Vercel URL here_ · **Deploy your own for free:** see [DEPLOY.md](DEPLOY.md) (Vercel + Render + Neon)
 
-**Stack:** Next.js 15 · React 19 · TypeScript · Python 3.12 · Django 5 · Django REST Framework · PostgreSQL 16 + pgvector · OpenAI / Anthropic APIs · Docker Compose
+**Stack:** Next.js 15 · React 19 · TypeScript · Python 3.12 · Django 5 · Django REST Framework · PostgreSQL 16 + pgvector · OpenAI / Claude / Gemini APIs · Docker Compose
 
 ---
 
@@ -65,7 +65,7 @@ docker compose up --build
 
 **No API keys?** Set `EMBEDDING_PROVIDER=local` and `LLM_PROVIDER=local`. The whole pipeline then runs offline: feature-hashed embeddings and an extractive "LLM" that quotes the best-matching sentences with citations. This mode is useful for demos and CI. Also set `MIN_SIMILARITY=0.1` and `CHUNK_SIZE_TOKENS=150`. The hashing embedder matches on keywords and produces lower cosine scores than real embedding models.
 
-> Embeddings come from OpenAI (or the local embedder) even when Claude generates the answer, because Anthropic doesn't offer an embeddings endpoint. `EMBEDDING_DIMENSIONS` sets the `vector(N)` column size, so changing it after the first migration means re-creating the table and re-indexing.
+> **Providers:** `gemini` (free tier, via Google's OpenAI-compatible endpoint, so it shares the OpenAI code path), `openai`, `anthropic` (chat only) and `local` (offline). Embeddings come from Gemini, OpenAI or the local embedder even when Claude writes the answer, because Anthropic doesn't offer an embeddings endpoint. If an endpoint ignores the `dimensions` parameter, longer embeddings are truncated and re-normalised to fit the column. That's valid for Matryoshka-trained models such as text-embedding-3 and gemini-embedding-001. `EMBEDDING_DIMENSIONS` sets the `vector(N)` column size, so changing it after the first migration means re-creating the table and re-indexing.
 
 ## Local development
 

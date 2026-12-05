@@ -202,3 +202,88 @@ def test_database_url_parsing_passes_neon_options():
     assert cfg["PASSWORD"] == "p@ss" and cfg["NAME"] == "neondb" and cfg["PORT"] == "5432"
     assert cfg["OPTIONS"]["sslmode"] == "require" and cfg["OPTIONS"]["channel_binding"] == "require"
     assert database_from_url("sqlite:///:memory:")["NAME"] == ":memory:"
+
+
+# --- Gemini via the OpenAI-compatible endpoint (fake SDK, no network) ----------------
+
+def _fake_openai(calls, embedding_len, rate_limited=False):
+    import types
+
+    class OpenAIError(Exception):
+        pass
+
+    errors = {n: type(n, (OpenAIError,), {}) for n in (
+        "APITimeoutError", "RateLimitError", "AuthenticationError", "PermissionDeniedError", "APIConnectionError")}
+
+    class _Obj:
+        def __init__(self, **kw):
+            self.__dict__.update(kw)
+
+    class OpenAI:
+        def __init__(self, **kwargs):
+            calls["client"] = kwargs
+            self.embeddings = _Obj(create=self._embed)
+            self.chat = _Obj(completions=_Obj(create=self._chat))
+
+        def _embed(self, **kwargs):
+            calls["embed"] = kwargs
+            data = [_Obj(index=i, embedding=[1.0] * embedding_len) for i in range(len(kwargs["input"]))]
+            return _Obj(data=list(reversed(data)), usage=_Obj(prompt_tokens=7))
+
+        def _chat(self, **kwargs):
+            calls["chat"] = kwargs
+            if rate_limited:
+                raise errors["RateLimitError"]("429 RESOURCE_EXHAUSTED")
+            msg = _Obj(content=" Five years [1]. ")
+            return _Obj(choices=[_Obj(message=msg, finish_reason="stop")], model="gemini-x",
+                        usage=_Obj(prompt_tokens=50, completion_tokens=5))
+
+    return types.SimpleNamespace(OpenAI=OpenAI, OpenAIError=OpenAIError, **errors)
+
+
+def test_gemini_embeddings_use_compatible_endpoint_and_fit_dimensions(monkeypatch):
+    import sys
+
+    calls = {}
+    monkeypatch.setitem(sys.modules, "openai", _fake_openai(calls, embedding_len=3072))
+    cfg = ProviderConfig(gemini_api_key="g-key", embedding_dimensions=1536)
+    result = get_embedding_provider("gemini", cfg).embed(["a", "b"])
+
+    assert calls["client"]["base_url"].startswith("https://generativelanguage.googleapis.com/")
+    assert calls["client"]["api_key"] == "g-key"
+    assert calls["embed"]["model"] == "gemini-embedding-001"
+    assert calls["embed"]["dimensions"] == 1536 and calls["embed"]["encoding_format"] == "float"
+    assert [len(v) for v in result.vectors] == [1536, 1536]          # truncated
+    assert sum(x * x for x in result.vectors[0]) == pytest.approx(1.0)  # re-normalised
+    assert result.input_tokens == 7
+
+
+def test_gemini_chat_params_and_rate_limit_mapping(monkeypatch):
+    import sys
+
+    calls = {}
+    monkeypatch.setitem(sys.modules, "openai", _fake_openai(calls, 8))
+    chat = get_chat_provider("gemini", ProviderConfig(gemini_api_key="g-key", max_output_tokens=900))
+    out = chat.complete("sys", "user")
+    assert out.text == "Five years [1]." and out.input_tokens == 50
+    assert calls["chat"]["max_tokens"] == 900 and "max_completion_tokens" not in calls["chat"]
+    assert calls["chat"]["reasoning_effort"] == "low"
+
+    monkeypatch.setitem(sys.modules, "openai", _fake_openai(calls, 8, rate_limited=True))
+    with pytest.raises(RagError) as exc:
+        chat.complete("sys", "user")
+    assert exc.value.mode is FailureMode.PROVIDER_RATE_LIMIT
+
+
+def test_gemini_without_key_is_classified():
+    with pytest.raises(RagError) as exc:
+        get_embedding_provider("gemini", ProviderConfig()).embed(["x"])
+    assert exc.value.mode is FailureMode.PROVIDER_NOT_CONFIGURED
+    assert "GEMINI_API_KEY" in exc.value.detail
+
+
+def test_short_embeddings_are_rejected():
+    from rag.providers.openai_provider import fit_dimensions
+
+    with pytest.raises(RagError):
+        fit_dimensions([0.1] * 768, 1536)

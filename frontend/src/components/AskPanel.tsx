@@ -22,6 +22,13 @@ interface Props {
 
 let nextTurnId = 1;
 
+const PROVIDER_LABELS: Record<string, string> = {
+  gemini: "Gemini",
+  openai: "OpenAI",
+  anthropic: "Claude",
+  local: "Local (extractive, offline)",
+};
+
 // Matched to the pinned sample documents in backend/seed_data/.
 const EXAMPLE_QUESTIONS = [
   "How does this assistant prevent hallucinated citations?",
@@ -104,7 +111,7 @@ export default function AskPanel({ config, documents, selected }: Props) {
             >
               {(config?.llm_providers ?? []).map((p) => (
                 <option key={p.name} value={p.name} disabled={!p.configured}>
-                  {p.name === "local" ? "local (extractive, offline)" : p.name}
+                  {PROVIDER_LABELS[p.name] ?? p.name}
                   {p.configured ? "" : " — no key"}
                 </option>
               ))}

@@ -13,7 +13,7 @@ Visitor ──► Vercel (Next.js + /api/backend proxy, holds API key) ──►
                                                                         └──► OpenAI / Claude
 ```
 
-Hosting is free. Your only running cost is model usage, which `DAILY_BUDGET_USD` caps (default $0.50/day). With `gpt-4o-mini`, a question costs roughly a few hundredths of a cent, so $0.50 covers hundreds of questions a day.
+**Total cost: $0.** Hosting is on free tiers, and the AI models use the **Google Gemini free tier** (embeddings and answers), which needs no credit card. OpenAI and Claude stay available as optional paid providers. If you ever add one, `DAILY_BUDGET_USD` (default $0.50/day) caps the spend.
 
 Plan for about 30–45 minutes the first time.
 
@@ -23,12 +23,18 @@ Plan for about 30–45 minutes the first time.
 
 You need:
 - A GitHub account.
-- An **OpenAI API key**, used for embeddings and the default chat model.
-- *(Optional)* an **Anthropic API key** to enable Claude in the model picker.
+- A free **Gemini API key**:
+  1. Go to **aistudio.google.com** and sign in with a Google account.
+  2. Click **Get API key → Create API key** (it creates a Google Cloud project for you if needed).
+  3. Copy the key. Don't add billing, so the key stays on the free tier.
+- *(Optional, paid)* OpenAI or Anthropic keys. Leave them out for a $0 deployment.
 
-**Set a hard monthly spend limit in your OpenAI (and Anthropic) billing settings.** This is a backstop on top of the app's own daily cap. The site is public, so assume people will use it.
+Good to know about the Gemini free tier:
+- It has **per-minute and per-day request limits**, which you can see in AI Studio. If visitors hit them, the app shows a clear "rate limited" message and the Observability page counts it as `provider_rate_limit`. The app's per-visitor rate limits help you stay under Google's.
+- On the free tier, Google may use the prompts you send to improve its products. That's fine for the public sample documents. Don't upload anything private.
+- **Model names change.** The default chat model is `gemini-3.8-flash`. If AI Studio doesn't list it, set `GEMINI_CHAT_MODEL` on Render to any chat model AI Studio shows (a "Flash" or "Flash-Lite" model is a good choice).
 
-> **Zero-cost option:** set `EMBEDDING_PROVIDER=local`, `LLM_PROVIDER=local`, `ENABLED_LLM_PROVIDERS=local`, `MIN_SIMILARITY=0.1`, `CHUNK_SIZE_TOKENS=150` and `CHUNK_OVERLAP_TOKENS=30` on Render, and skip the API keys. The offline embedder matches on keywords, so it works better with smaller chunks. Everything works offline, with extractive answers instead of LLM-written ones. That's fine for showing the architecture, but less impressive than real LLM answers.
+> **No-key option:** set `EMBEDDING_PROVIDER=local`, `LLM_PROVIDER=local`, `ENABLED_LLM_PROVIDERS=local`, `MIN_SIMILARITY=0.1`, `CHUNK_SIZE_TOKENS=150` and `CHUNK_OVERLAP_TOKENS=30` on Render, and skip the API keys. The offline embedder matches on keywords, so it works better with smaller chunks. Everything works offline, with extractive answers instead of LLM-written ones. That's fine for showing the architecture, but less impressive than real LLM answers.
 
 ## 1. Push the code to GitHub
 
@@ -62,8 +68,8 @@ Check that `.env` is **not** in the repo. `.gitignore` excludes it, but confirm 
 2. **New → Blueprint**, pick your repository. Render reads `render.yaml` from the repo root.
 3. Fill in the values it asks for:
    - `DATABASE_URL`: the Neon string from step 2
-   - `OPENAI_API_KEY`: your key
-   - `ANTHROPIC_API_KEY`: your key, or leave empty
+   - `GEMINI_API_KEY`: your free key from AI Studio
+   - `OPENAI_API_KEY` and `ANTHROPIC_API_KEY`: **leave empty**. OpenAI and Claude will show as "no key" in the model menu.
 4. Click **Apply** / **Deploy**. The first build takes a few minutes. On start, it migrates the database and indexes the three sample documents in `backend/seed_data/`.
 5. When it's live, note your URL (e.g. `https://rag-assistant-api.onrender.com`) and open:
    - `…/api/ping/` should return `{"status":"ok"}`
@@ -94,14 +100,14 @@ Open your Vercel URL and run through this list:
 - [ ] "What is the capital of France?" should return **No relevant context**. This shows the assistant refuses to answer outside its documents.
 - [ ] Upload a small `.md` or `.pdf` and ask about it.
 - [ ] The **Observability** tab shows the queries, with latency, tokens and cost.
-- [ ] Switch the model to Claude, if you added the key.
+- [ ] The model menu shows **Gemini** selected; OpenAI and Claude appear disabled ("no key") unless you added those keys.
 
 ## 6. Add it to your portfolio
 
 Use the **Vercel URL** as the live link, and the GitHub repo as the code link. A blurb you can adapt:
 
 > **RAG Knowledge Assistant** · [Live demo](https://your-app.vercel.app) · [Code](https://github.com/you/rag-knowledge-assistant)
-> Ask questions answered only from indexed documents, with verified citations. Next.js/TypeScript frontend, Django REST + PostgreSQL/pgvector backend, OpenAI and Claude. Every query logs latency per stage, token cost and failure mode to a live observability dashboard.
+> Ask questions answered only from indexed documents, with verified citations. Next.js/TypeScript frontend, Django REST + PostgreSQL/pgvector backend, pluggable LLM providers (Gemini, OpenAI, Claude). Every query logs latency per stage, token cost and failure mode to a live observability dashboard.
 > *Free hosting: the first load may take ~1 minute while the server wakes up.*
 
 Tips:
@@ -139,7 +145,10 @@ To add your own pinned sample documents, put `.md`, `.txt` or `.pdf` files in `b
 | Frontend says "The API server is unreachable" | Check `BACKEND_URL` on Vercel (https, no trailing slash) and that the Render service is live |
 | Errors with `unauthorized` | `BACKEND_API_KEY` on Vercel doesn't match `API_KEY` on Render; redeploy Vercel after changing env vars |
 | Render deploy fails at `migrate` | Wrong `DATABASE_URL`; use Neon's **direct** (non-pooled) string, including `?sslmode=require` |
-| Render log: `seed_demo … provider_not_configured` | `OPENAI_API_KEY` missing; add it and redeploy (samples index on next start) |
+| Render log: `seed_demo … provider_not_configured` | `GEMINI_API_KEY` missing; add it and redeploy (samples index on next start) |
+| Answers fail with `provider_error` and the log mentions the model | The Gemini model name isn't available to your key; set `GEMINI_CHAT_MODEL` to a model listed in AI Studio |
+| `provider_rate_limit` errors | Gemini free-tier limit reached; it resets (per minute, or daily at midnight Pacific time). Lower `THROTTLE_QUERY` if it happens often |
+| `provider_auth` errors | The Gemini key is wrong or was deleted; create a new one in AI Studio and update Render |
 | `400 Bad Request` from Render | Hostname not allowed; `DJANGO_ALLOWED_HOSTS` must include `.onrender.com` (or your custom domain) |
 | Upload fails with 413 | File over the 4.5 MB Vercel body limit; keep `MAX_UPLOAD_BYTES` at 4000000 |
 | Every answer says "no relevant context" | With `local` embeddings, use `MIN_SIMILARITY=0.1` and `CHUNK_SIZE_TOKENS=150` (chunk size applies to newly indexed docs, so start with a fresh database) |

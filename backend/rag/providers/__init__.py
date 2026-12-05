@@ -1,7 +1,7 @@
 """Provider registry.
 
-EMBEDDING_PROVIDER: "openai" | "local"
-LLM_PROVIDER:       "openai" | "anthropic" | "local"
+EMBEDDING_PROVIDER: "gemini" | "openai" | "local"
+LLM_PROVIDER:       "gemini" | "openai" | "anthropic" | "local"
 
 The chat provider can also be chosen per request from the enabled set.
 """
@@ -17,10 +17,15 @@ from .base import (
     ProviderConfig,
 )
 from .local import ExtractiveChat, HashingEmbeddings
-from .openai_provider import OpenAIChat, OpenAIEmbeddings
+from .openai_provider import GeminiChat, GeminiEmbeddings, OpenAIChat, OpenAIEmbeddings
 
-EMBEDDING_PROVIDERS = {"openai": OpenAIEmbeddings, "local": HashingEmbeddings}
-CHAT_PROVIDERS = {"openai": OpenAIChat, "anthropic": AnthropicChat, "local": ExtractiveChat}
+EMBEDDING_PROVIDERS = {"gemini": GeminiEmbeddings, "openai": OpenAIEmbeddings, "local": HashingEmbeddings}
+CHAT_PROVIDERS = {
+    "gemini": GeminiChat,
+    "openai": OpenAIChat,
+    "anthropic": AnthropicChat,
+    "local": ExtractiveChat,
+}
 
 
 def get_embedding_provider(name: str, config: ProviderConfig) -> EmbeddingProvider:
